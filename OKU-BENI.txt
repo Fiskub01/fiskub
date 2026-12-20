@@ -1,0 +1,7 @@
+FişKüb kurulum (Mac gerekmez)
+1) github.com'da ücretsiz hesap aç, "New repository" -> ad: fiskub -> Public -> Create.
+2) "uploading an existing file" -> bu klasörün İÇİNDEKİ tüm dosya ve klasörleri (index.html, vendor klasörü dahil) sürükle -> Commit changes.
+3) Settings -> Pages -> Source: "Deploy from a branch", Branch: main, / (root) -> Save.
+4) 1-2 dakika sonra adres: https://KULLANICIADIN.github.io/fiskub/
+5) iPhone'da Safari ile aç -> kamera iznini ver -> Paylaş düğmesi -> "Ana Ekrana Ekle".
+Not: Repo Public olur ama içinde sadece uygulama kodu vardır; fiş verisi hiçbir yere yüklenmez.

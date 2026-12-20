@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>FişKüb</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FişKüb">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#14202b">
+<style>
+:root{--bg:#eef1f4;--ink:#14202b;--mut:#5b6b79;--card:#fff;--line:#d3dae1;--ac:#0f766e;--ok:#15803d;--wa:#d97706;--er:#b91c1c;box-sizing:border-box}
+*{box-sizing:inherit}html,body{height:100%;margin:0}
+body{font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{background:var(--ink);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline}
+header b{font-size:20px;letter-spacing:.3px}header span{font-size:14px;opacity:.85}
+main{flex:1;overflow:auto;padding:12px}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 0;border:0;background:none;font:inherit;color:var(--mut)}nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
+.cam{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:0 auto}
+video{width:100%;height:100%;object-fit:cover}
+.fr{position:absolute;inset:7% 9%;border:4px solid var(--er);border-radius:8px;transition:border-color .2s;pointer-events:none}
+.badge{position:absolute;left:0;right:0;top:8px;text-align:center}.badge span{background:rgba(0,0,0,.65);color:#fff;padding:4px 12px;border-radius:14px;font-size:14px}
+.bar{display:flex;align-items:center;justify-content:space-around;margin:14px 0}
+.shot{width:72px;height:72px;border-radius:50%;border:5px solid var(--ink);background:#fff;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 40px var(--ac)}
+.shot:disabled{opacity:.4}
+.btn{display:inline-block;padding:12px 16px;border-radius:10px;border:1px solid var(--ac);background:var(--card);color:var(--ac);font:inherit;font-weight:600}
+.btn.p{background:var(--ac);color:#fff}.btn.d{border-color:var(--er);color:var(--er)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:8px}.mut{color:var(--mut);font-size:14px}
+.warn{color:var(--wa);font-size:14px}
+#sheet{position:fixed;inset:0;background:rgba(20,32,43,.55);display:none;z-index:5}
+#sheet .in{position:absolute;left:0;right:0;bottom:0;top:6%;background:var(--bg);border-radius:16px 16px 0 0;overflow:auto;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input.bad,select.bad{border-color:var(--wa);background:#fff7ed}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#prog{text-align:center;color:var(--mut);font-size:14px;min-height:20px}
+textarea{min-height:200px;font:13px/1.4 ui-monospace,Menlo,monospace}
+</style></head><body>
+<header><b>FişKüb</b><span id="hs"></span></header>
+<main>
+<section id="v-tara">
+ <div class="cam"><video id="v" playsinline muted autoplay></video><div class="fr" id="fr"></div><div class="badge"><span id="bd">Kamera açılıyor…</span></div></div>
+ <div id="prog"></div>
+ <div class="bar"><label class="btn" style="margin:0">Fotoğraf çek<input id="fi" type="file" accept="image/*" capture="environment" hidden></label>
+ <button class="shot" id="shot" aria-label="Yakala"></button><button class="btn" id="nb">Liste</button></div>
+ <p class="mut">Fişi düz tut, çerçeveyi doldursun, yeşil olunca yakala. Fotoğraf saklanmaz; sadece okunan bilgiler kaydedilir.</p>
+</section>
+<section id="v-liste" hidden><div id="list"></div>
+ <button class="btn p" id="xb" style="width:100%;margin:8px 0">Excel dosyasını hazırla ve gönder</button>
+ <button class="btn d" id="nw" style="width:100%">Yeni oturum (listeyi temizle)</button></section>
+<section id="v-ayar" hidden>
+ <p><b>Hesap kodları ve anahtar kelimeler</b><br><span class="mut">Her satır: kod;ad;anahtar,kelime,listesi. Buradaki 770.xx kodları örnektir; mali müşavirin hesap planına göre değiştir. Anahtar kelimeleri büyük harf ve Türkçe karakter olmadan yaz.</span></p>
+ <textarea id="rt" spellcheck="false"></textarea>
+ <div class="row" style="margin-top:8px"><button class="btn p" id="rs">Kaydet</button><button class="btn" id="rr">Varsayılana dön</button></div>
+ <p class="mut">Kaydedilen firma-hesap eşleşmeleri: <span id="lc">0</span> <button class="btn d" id="lx" style="padding:6px 10px">Temizle</button></p>
+ <p class="mut">Gizlilik: okuma cihazında yapılır, hiçbir veri sunucuya gitmez. Fiş fotoğrafı diske yazılmaz. Liste, "Yeni oturum" diyene kadar bu telefonda durur; işin bitince temizle.</p>
+</section>
+</main>
+<nav><button data-t="tara" class="on">Tara</button><button data-t="liste">Liste</button><button data-t="ayar">Ayarlar</button></nav>
+<div id="sheet"><div class="in">
+ <b>Kontrol et ve düzelt</b><div id="fl" class="warn"></div>
+ <label>Firma unvanı</label><input id="f_firma">
+ <div class="g2"><div><label>Tarih (gg.aa.yyyy)</label><input id="f_tarih" inputmode="numeric"></div><div><label>Fiş no</label><input id="f_fisNo"></div></div>
+ <label>VKN</label><input id="f_vkn" inputmode="numeric">
+ <div class="g2"><div><label>Toplam</label><input id="f_toplam" inputmode="decimal"></div><div><label>KDV oranı (%)</label><select id="f_oran"><option value="">?</option><option>0</option><option>1</option><option>10</option><option>20</option><option>Karışık</option></select></div></div>
+ <div class="g2"><div><label>KDV tutarı</label><input id="f_kdv" inputmode="decimal"></div><div><label>Matrah</label><input id="f_matrah" inputmode="decimal"></div></div>
+ <label>Gider türü / hesap kodu <span id="ksrc"></span></label><select id="f_kod"></select>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="f_learn" checked style="width:auto"> Bu firma için hatırla</label>
+ <div class="row" style="margin-top:14px"><button class="btn" id="fc">Vazgeç</button><button class="btn p" id="fs">Kaydet ve sonraki fiş</button></div>
+</div></div>
+<script src="vendor/xlsx.full.min.js"></script><script src="vendor/tesseract.min.js"></script><script src="parser.js"></script>
+<script>
+(()=>{const $=s=>document.querySelector(s),r2=x=>Math.round(x*100)/100,FK=window.FK;
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Kayıt yapılamadı: telefon belleği dolu olabilir')}}};
+const defRules=FK.DEFAULT_RULES.map(r=>r.join(';')).join('\n');
+let rows=LS.get('rows',[]),rt=LS.get('rules',defRules),learned=LS.get('learned',{}),editIdx=-1,busy=false,conf=100;
+const rules=()=>FK.parseRules(rt),name=k=>(rules().find(r=>r[0]===k)||[])[1]||'';
+const fmt=n=>(n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pn=s=>{s=String(s).trim();if(!s)return 0;if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');const v=parseFloat(s);return isNaN(v)?0:v};
+function upd(){$('#hs').textContent=rows.length+' fiş · '+fmt(rows.reduce((s,x)=>s+x.toplam,0))+' ₺'}
+function tab(t){document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='liste')draw();if(t==='ayar'){$('#rt').value=rt;$('#lc').textContent=Object.keys(learned).length}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));$('#nb').onclick=()=>tab('liste');
+function draw(){const L=$('#list');L.textContent='';upd();if(!rows.length){L.innerHTML='<p class="mut">Henüz fiş yok. Tara sekmesinden başla.</p>';return}
+ rows.forEach((x,i)=>{const d=document.createElement('div');d.className='card';const a=document.createElement('div');a.className='row';
+  const l=document.createElement('b');l.textContent=(i+1)+'. '+(x.firma||'(firma yok)');const rr=document.createElement('b');rr.textContent=fmt(x.toplam)+' ₺';a.append(l,rr);
+  const m=document.createElement('div');m.className='mut';m.textContent=[x.tarih,'Fiş '+(x.fisNo||'-'),(x.kod?x.kod+' '+name(x.kod):'Kod seçilmedi'),'KDV %'+(x.kdvOran||'?')+' '+fmt(x.kdv)].join(' · ');
+  const b=document.createElement('div');b.className='row';b.style.marginTop='6px';const e=document.createElement('button');e.className='btn';e.textContent='Düzenle';e.onclick=()=>openSheet(x,i);const s=document.createElement('button');s.className='btn d';s.textContent='Sil';s.onclick=()=>{if(confirm('Bu fiş silinsin mi?')){rows.splice(i,1);LS.set('rows',rows);draw()}};b.append(e,s);d.append(a,m,b);L.append(d)})}
+/* kamera */
+const v=$('#v');let stream,tm;
+async function cam(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});v.srcObject=stream;await v.play();tm=setInterval(sharp,400);getW().catch(()=>{})}catch(e){$('#bd').textContent='Kamera yok: "Fotoğraf çek" düğmesini kullan'}}
+const sc=document.createElement('canvas');
+function sharp(){if(busy||!v.videoWidth)return;const w=sc.width=240,h=sc.height=Math.round(240*v.videoHeight/v.videoWidth);const x=sc.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);let mean=0;for(let i=0;i<w*h;i++){g[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];mean+=g[i]}mean/=w*h;
+ let s=0,s2=0,n=0;for(let y=1;y<h-1;y++)for(let X=1;X<w-1;X++){const i=y*w+X,l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];s+=l;s2+=l*l;n++}
+ const vr=s2/n-(s/n)**2;let c,t;
+ if(mean<45){c='var(--er)';t='Çok karanlık'}else if(vr>110){c='var(--ok)';t='Net — yakalayabilirsin'}else if(vr>45){c='var(--wa)';t='Biraz bulanık, sabit tut'}else{c='var(--er)';t='Bulanık / odak yok'}
+ $('#fr').style.borderColor=c;$('#bd').textContent=t}
+/* OCR */
+let W;function getW(){if(!W){const b=new URL('vendor',location.href).href;W=Tesseract.createWorker('tur',1,{workerPath:b+'/worker.min.js',corePath:b,langPath:b,gzip:true,logger:m=>{if(m.status==='recognizing text')$('#prog').textContent='Okunuyor… %'+Math.round(m.progress*100);else if(m.status)$('#prog').textContent='Hazırlanıyor… ('+m.status+')'}}).catch(e=>{W=null;throw e})}return W}
+function prep(src){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,k=Math.min(1,2000/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);
+ const im=x.getImageData(0,0,c.width,c.height),d=im.data,hist=new Uint32Array(256);for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2]|0;d[i]=g;hist[g]++}
+ const N=d.length/4;let a=0,lo=0,hi=255;for(let i=0;i<256;i++){a+=hist[i];if(a>N*.01){lo=i;break}}a=0;for(let i=255;i>=0;i--){a+=hist[i];if(a>N*.01){hi=i;break}}const sc=255/Math.max(40,hi-lo);
+ for(let i=0;i<d.length;i+=4){const g=Math.max(0,Math.min(255,(d[i]-lo)*sc));d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0);return c}
+async function scan(src){if(busy)return;busy=true;$('#shot').disabled=true;let c;
+ try{$('#prog').textContent='Hazırlanıyor…';c=prep(src);const w=await getW();const r=await w.recognize(c);conf=r.data.confidence;const p=FK.parse(r.data.text);if(conf<65)p.flags.unshift('Okuma güveni düşük (%'+Math.round(conf)+'); tüm alanları kontrol et');
+  p.kdvOran=p.kdvOran;openSheet(p,-1)}
+ catch(e){alert('Okuma başarısız: '+(e&&e.message||e)+'\nİnternet bağlantısını ve sayfayı yenilemeyi dene.')}
+ finally{if(c){c.width=0;c.height=0}busy=false;$('#shot').disabled=false;$('#prog').textContent=''}}
+$('#shot').onclick=()=>{if(v.videoWidth)scan(v);else alert('Kamera açık değil. "Fotoğraf çek" düğmesini kullan.')};
+$('#fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await createImageBitmap(f);await scan(b);b.close&&b.close()}catch(x){alert('Görüntü açılamadı')}};
+/* form */
+const F=['firma','tarih','fisNo','vkn','toplam','kdv','matrah'];
+function openSheet(p,i){editIdx=i;const o=rules();const ks=$('#f_kod');ks.textContent='';ks.append(new Option('— Seçiniz —',''));o.forEach(r=>ks.append(new Option(r[0]+' '+r[1],r[0])));
+ let kod=p.kod,src='';if(i<0){const k=FK.categorize(p,o,learned);kod=k.kod;src='('+k.src+')'}
+ $('#ksrc').textContent=src;ks.value=kod||'';if(kod&&ks.value!==kod){ks.append(new Option(kod,kod));ks.value=kod}
+ F.forEach(k=>$('#f_'+k).value=(k==='toplam'||k==='kdv'||k==='matrah')?(p[k]?String(p[k]).replace('.',','):''):(p[k]||''));
+ $('#f_oran').value=p.kdvOran||'';const fl=(p.flags||[]).slice();$('#fl').innerHTML='';fl.forEach(t=>{const d=document.createElement('div');d.textContent='⚠ '+t;$('#fl').append(d)});
+ mark();$('#sheet').style.display='block';$('#sheet .in').scrollTop=0}
+function mark(){const bad={firma:!$('#f_firma').value,tarih:!/^\d{2}\.\d{2}\.\d{4}$/.test($('#f_tarih').value),fisNo:!$('#f_fisNo').value,vkn:!/^\d{10}$/.test($('#f_vkn').value),toplam:!pn($('#f_toplam').value),kdv:false,matrah:false};F.forEach(k=>$('#f_'+k).classList.toggle('bad',bad[k]));$('#f_oran').classList.toggle('bad',!$('#f_oran').value);$('#f_kod').classList.toggle('bad',!$('#f_kod').value)}
+const setN=(id,n)=>$('#'+id).value=String(r2(n)).replace('.',',');
+function recalc(from){const t=pn($('#f_toplam').value),o=$('#f_oran').value;if(from!=='kdv'&&o!==''&&o!=='Karışık'&&t)setN('f_kdv',t*(+o)/(100+(+o)));setN('f_matrah',t-pn($('#f_kdv').value));mark()}
+$('#f_toplam').oninput=()=>recalc('t');$('#f_oran').onchange=()=>recalc('o');$('#f_kdv').oninput=()=>recalc('kdv');['firma','tarih','fisNo','vkn'].forEach(k=>$('#f_'+k).oninput=mark);$('#f_kod').onchange=mark;
+$('#fc').onclick=()=>$('#sheet').style.display='none';
+$('#fs').onclick=()=>{const x={firma:$('#f_firma').value.trim(),tarih:$('#f_tarih').value.trim(),fisNo:$('#f_fisNo').value.trim(),vkn:$('#f_vkn').value.trim(),toplam:r2(pn($('#f_toplam').value)),kdvOran:$('#f_oran').value,kdv:r2(pn($('#f_kdv').value)),matrah:r2(pn($('#f_matrah').value)),kod:$('#f_kod').value};
+ if(!x.toplam){alert('Toplam tutar girilmeli');return}
+ const bad=[];if(!/^\d{2}\.\d{2}\.\d{4}$/.test(x.tarih))bad.push('tarih');if(!x.kod)bad.push('gider kodu');if(!x.kdvOran)bad.push('KDV oranı');
+ if(bad.length&&!confirm('Eksik: '+bad.join(', ')+'. Yine de kaydedilsin mi?'))return;
+ const dup=rows.findIndex((y,j)=>j!==editIdx&&y.toplam===x.toplam&&y.tarih===x.tarih&&y.fisNo===x.fisNo&&y.vkn===x.vkn);
+ if(dup>=0&&!confirm('Bu fiş listede zaten var gibi görünüyor. Yine de eklensin mi?'))return;
+ x.not=[bad.length?'Eksik: '+bad.join(', '):'',conf<65&&editIdx<0?'Düşük OCR güveni':''].filter(Boolean).join('; ');
+ if(x.vkn&&x.kod&&$('#f_learn').checked){learned[x.vkn]=x.kod;LS.set('learned',learned)}
+ if(editIdx>=0)rows[editIdx]=x;else rows.push(x);LS.set('rows',rows);upd();$('#sheet').style.display='none';if(editIdx>=0)draw()};
+/* excel */
+$('#xb').onclick=async()=>{if(!rows.length){alert('Liste boş');return}
+ const H=['Sıra','Tarih','Fiş No','Firma Unvanı','VKN','Gider Türü','Hesap Kodu','Matrah','KDV Oranı (%)','KDV Tutarı','Toplam','Kontrol Notu'];
+ const A=[H,...rows.map((x,i)=>[i+1,x.tarih,x.fisNo,x.firma,x.vkn,name(x.kod),x.kod,x.matrah,x.kdvOran===''||x.kdvOran==='Karışık'?x.kdvOran:+x.kdvOran,x.kdv,x.toplam,x.not||''])];
+ const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=[5,11,10,32,12,26,11,12,8,12,12,24].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Fişler');
+ const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'}),n=new Date(),p=z=>String(z).padStart(2,'0'),fn='fisler_'+n.getFullYear()+p(n.getMonth()+1)+p(n.getDate())+'_'+p(n.getHours())+p(n.getMinutes())+'.xlsx';
+ const f=new File([buf],fn,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:fn});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)};
+$('#nw').onclick=()=>{if(rows.length&&confirm('Liste silinecek. Önce Excel dosyasını gönderdin mi? Devam edilsin mi?')){rows=[];LS.set('rows',rows);draw()}};
+$('#rs').onclick=()=>{const t=$('#rt').value.trim();if(!t||FK.parseRules(t).some(r=>!r[0]||!r[1])){alert('Her satır kod;ad;kelimeler biçiminde olmalı');return}rt=t;LS.set('rules',rt);alert('Kaydedildi')};
+$('#rr').onclick=()=>{if(confirm('Varsayılan örnek kodlara dönülsün mü?')){rt=defRules;LS.set('rules',rt);$('#rt').value=rt}};
+$('#lx').onclick=()=>{if(confirm('Hatırlanan firma eşleşmeleri silinsin mi?')){learned={};LS.set('learned',learned);$('#lc').textContent=0}};
+upd();cam();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script></body></html>
