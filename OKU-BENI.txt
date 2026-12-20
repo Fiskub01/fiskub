@@ -4,4 +4,5 @@ FişKüb kurulum (Mac gerekmez)
 3) Settings -> Pages -> Source: "Deploy from a branch", Branch: main, / (root) -> Save.
 4) 1-2 dakika sonra adres: https://KULLANICIADIN.github.io/fiskub/
 5) iPhone'da Safari ile aç -> kamera iznini ver -> Paylaş düğmesi -> "Ana Ekrana Ekle".
+GUNCELLEME: Ayni adlarla dosyalari yukle (Add file > Upload files); eskilerin uzerine yazilir. vendor icindeki jsQR.js yeni dosyadir.
 Not: Repo Public olur ama içinde sadece uygulama kodu vardır; fiş verisi hiçbir yere yüklenmez.

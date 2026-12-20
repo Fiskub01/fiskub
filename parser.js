@@ -56,6 +56,23 @@ function categorize(rec,rules,learned){
  if(best)return{kod:best[0],src:'tahmin'};
  if(rec.kdvOran==='20'&&/AKARYAKIT|PETROL/.test(hay))return{kod:rules[1][0],src:'tahmin'};
  return{kod:'',src:'seçilmedi'}}
-const api={parse,parseRules,categorize,DEFAULT_RULES,T};
+
+const okd=(d,m,y)=>(+d>=1&&+d<=31&&+m>=1&&+m<=12&&+y>=2000)?d+'.'+m+'.'+y:'';
+function nd(s){let m;s=String(s).trim();
+ if(m=s.match(/^(\d{2})[.\/-](\d{2})[.\/-](\d{4})/))return okd(m[1],m[2],m[3]);
+ if(m=s.match(/^(\d{4})[.\/-](\d{2})[.\/-](\d{2})/))return okd(m[3],m[2],m[1]);
+ if(m=s.match(/^(\d{8})(?!\d)/)){const d=m[1];return(/^(19|20)\d{6}$/.test(d)&&okd(d.slice(6),d.slice(4,6),d.slice(0,4)))||okd(d.slice(0,2),d.slice(2,4),d.slice(4))}
+ return''}
+function parseQR(raw){const o={raw,vkn:'',tarih:'',fisNo:'',fuel:false,ok:false};if(!raw)return o;
+ let j=null;try{j=JSON.parse(raw)}catch(e){}
+ if(j&&typeof j==='object'){const g=(...k)=>{for(const x of k)for(const y in j)if(y.toLowerCase()===x)return String(j[y]);return''};
+  o.vkn=(g('vkntckn','vkn','mukellefvkn').match(/\d{10}/)||[''])[0];o.tarih=nd(g('tarih','date'));o.fisNo=g('no','fisno','belgeno');o.ok=!!(o.vkn&&(o.tarih||o.fisNo));return o}
+ const tk=raw.split(/[\s;|]+/).filter(Boolean);let di=-1;
+ tk.forEach((t,i)=>{if(di<0){const d=nd(t);if(d){o.tarih=d;di=i}}});
+ const vi=tk.findIndex(t=>/^\d{10}$/.test(t));if(vi>=0)o.vkn=tk[vi];
+ if(di>=0&&tk[di+1]&&/\d/.test(tk[di+1])&&/^[A-Za-z0-9-]{1,20}$/.test(tk[di+1]))o.fisNo=tk[di+1];
+ o.fuel=tk.length>=5&&/^\d+([.,]\d+)?$/.test(tk[tk.length-1])&&/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(tk[tk.length-2]||'');
+ o.ok=!!(o.vkn&&(o.tarih||o.fisNo));return o}
+const api={parseQR,parse,parseRules,categorize,DEFAULT_RULES,T};
 if(typeof module!=='undefined')module.exports=api;else root.FK=api;
 })(this);

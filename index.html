@@ -58,7 +58,7 @@ textarea{min-height:200px;font:13px/1.4 ui-monospace,Menlo,monospace}
 </main>
 <nav><button data-t="tara" class="on">Tara</button><button data-t="liste">Liste</button><button data-t="ayar">Ayarlar</button></nav>
 <div id="sheet"><div class="in">
- <b>Kontrol et ve düzelt</b><div id="fl" class="warn"></div>
+ <b>Kontrol et ve düzelt</b><div id="fl" class="warn"></div><details id="qd" hidden><summary class="mut">Karekod ham verisi</summary><textarea id="qv" readonly style="min-height:70px"></textarea></details>
  <label>Firma unvanı</label><input id="f_firma">
  <div class="g2"><div><label>Tarih (gg.aa.yyyy)</label><input id="f_tarih" inputmode="numeric"></div><div><label>Fiş no</label><input id="f_fisNo"></div></div>
  <label>VKN</label><input id="f_vkn" inputmode="numeric">
@@ -68,7 +68,7 @@ textarea{min-height:200px;font:13px/1.4 ui-monospace,Menlo,monospace}
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="f_learn" checked style="width:auto"> Bu firma için hatırla</label>
  <div class="row" style="margin-top:14px"><button class="btn" id="fc">Vazgeç</button><button class="btn p" id="fs">Kaydet ve sonraki fiş</button></div>
 </div></div>
-<script src="vendor/xlsx.full.min.js"></script><script src="vendor/tesseract.min.js"></script><script src="parser.js"></script>
+<script src="vendor/xlsx.full.min.js"></script><script src="vendor/jsQR.js"></script><script src="vendor/tesseract.min.js"></script><script src="parser.js"></script>
 <script>
 (()=>{const $=s=>document.querySelector(s),r2=x=>Math.round(x*100)/100,FK=window.FK;
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Kayıt yapılamadı: telefon belleği dolu olabilir')}}};
@@ -87,7 +87,7 @@ function draw(){const L=$('#list');L.textContent='';upd();if(!rows.length){L.inn
   const b=document.createElement('div');b.className='row';b.style.marginTop='6px';const e=document.createElement('button');e.className='btn';e.textContent='Düzenle';e.onclick=()=>openSheet(x,i);const s=document.createElement('button');s.className='btn d';s.textContent='Sil';s.onclick=()=>{if(confirm('Bu fiş silinsin mi?')){rows.splice(i,1);LS.set('rows',rows);draw()}};b.append(e,s);d.append(a,m,b);L.append(d)})}
 /* kamera */
 const v=$('#v');let stream,tm;
-async function cam(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});v.srcObject=stream;await v.play();tm=setInterval(sharp,400);getW().catch(()=>{})}catch(e){$('#bd').textContent='Kamera yok: "Fotoğraf çek" düğmesini kullan'}}
+async function cam(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});v.srcObject=stream;await v.play();tm=setInterval(()=>{sharp();liveQR()},400);getW().catch(()=>{})}catch(e){$('#bd').textContent='Kamera yok: "Fotoğraf çek" düğmesini kullan'}}
 const sc=document.createElement('canvas');
 function sharp(){if(busy||!v.videoWidth)return;const w=sc.width=240,h=sc.height=Math.round(240*v.videoHeight/v.videoWidth);const x=sc.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);
  const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);let mean=0;for(let i=0;i<w*h;i++){g[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];mean+=g[i]}mean/=w*h;
@@ -95,18 +95,27 @@ function sharp(){if(busy||!v.videoWidth)return;const w=sc.width=240,h=sc.height=
  const vr=s2/n-(s/n)**2;let c,t;
  if(mean<45){c='var(--er)';t='Çok karanlık'}else if(vr>110){c='var(--ok)';t='Net — yakalayabilirsin'}else if(vr>45){c='var(--wa)';t='Biraz bulanık, sabit tut'}else{c='var(--er)';t='Bulanık / odak yok'}
  $('#fr').style.borderColor=c;$('#bd').textContent=t}
+const qc=document.createElement('canvas');let lq=null,lqT=0,curQR='';
+function liveQR(){if(busy||!v.videoWidth)return;try{const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight)),w=qc.width=Math.round(v.videoWidth*k),h=qc.height=Math.round(v.videoHeight*k),x=qc.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);const r=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data){lq=r.data;lqT=Date.now()}}catch(e){}if(Date.now()-lqT<3000)$('#bd').textContent+=' · Karekod ✓'}
+function crop(){const cr=$('.cam').getBoundingClientRect(),fr=$('#fr').getBoundingClientRect(),vw=v.videoWidth,vh=v.videoHeight,s=Math.max(cr.width/vw,cr.height/vh),ox=(vw-cr.width/s)/2,oy=(vh-cr.height/s)/2,x=Math.max(0,ox+(fr.left-cr.left)/s),y=Math.max(0,oy+(fr.top-cr.top)/s);return[x,y,Math.min(vw-x,fr.width/s),Math.min(vh-y,fr.height/s)]}
 /* OCR */
 let W;function getW(){if(!W){const b=new URL('vendor',location.href).href;W=Tesseract.createWorker('tur',1,{workerPath:b+'/worker.min.js',corePath:b,langPath:b,gzip:true,logger:m=>{if(m.status==='recognizing text')$('#prog').textContent='Okunuyor… %'+Math.round(m.progress*100);else if(m.status)$('#prog').textContent='Hazırlanıyor… ('+m.status+')'}}).catch(e=>{W=null;throw e})}return W}
-function prep(src){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,k=Math.min(1,2000/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);
- const im=x.getImageData(0,0,c.width,c.height),d=im.data,hist=new Uint32Array(256);for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2]|0;d[i]=g;hist[g]++}
+function prep(src,cr){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,[cx,cy,cw,ch]=cr||[0,0,sw,sh],k=Math.min(1,2000/Math.max(cw,ch)),c=document.createElement('canvas');c.width=Math.round(cw*k);c.height=Math.round(ch*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,cx,cy,cw,ch,0,0,c.width,c.height);
+ const im=x.getImageData(0,0,c.width,c.height),d=im.data;let q=null;try{const r=jsQR(d,c.width,c.height,{inversionAttempts:'dontInvert'});if(r&&r.data)q=r.data}catch(e){}
+ const hist=new Uint32Array(256);for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2]|0;d[i]=g;hist[g]++}
  const N=d.length/4;let a=0,lo=0,hi=255;for(let i=0;i<256;i++){a+=hist[i];if(a>N*.01){lo=i;break}}a=0;for(let i=255;i>=0;i--){a+=hist[i];if(a>N*.01){hi=i;break}}const sc=255/Math.max(40,hi-lo);
- for(let i=0;i<d.length;i+=4){const g=Math.max(0,Math.min(255,(d[i]-lo)*sc));d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0);return c}
-async function scan(src){if(busy)return;busy=true;$('#shot').disabled=true;let c;
- try{$('#prog').textContent='Hazırlanıyor…';c=prep(src);const w=await getW();const r=await w.recognize(c);conf=r.data.confidence;const p=FK.parse(r.data.text);if(conf<65)p.flags.unshift('Okuma güveni düşük (%'+Math.round(conf)+'); tüm alanları kontrol et');
-  p.kdvOran=p.kdvOran;openSheet(p,-1)}
+ for(let i=0;i<d.length;i+=4){const g=Math.max(0,Math.min(255,(d[i]-lo)*sc));d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0);
+ const k2=Math.min(1,1300/Math.max(c.width,c.height));if(k2<1){const o=document.createElement('canvas');o.width=Math.round(c.width*k2);o.height=Math.round(c.height*k2);o.getContext('2d').drawImage(c,0,0,o.width,o.height);c.width=0;c.height=0;return{c:o,q}}return{c,q}}
+async function scan(src,cr){if(busy)return;busy=true;$('#shot').disabled=true;let c;
+ try{$('#prog').textContent='Hazırlanıyor…';const o=prep(src,cr);c=o.c;const q=o.q||(Date.now()-lqT<4000?lq:null);const w=await getW();const r=await w.recognize(c);conf=r.data.confidence;const p=FK.parse(r.data.text);
+  if(q){p.qrRaw=q;const Q=FK.parseQR(q);if(Q.ok){const df=[];[['vkn',/^VKN/],['tarih',/^Tarih/],['fisNo',/^Fiş no/]].forEach(([k,re])=>{if(Q[k]){if(p[k]&&p[k]!==Q[k])df.push(k);p[k]=Q[k];p.flags=p.flags.filter(f=>!re.test(f))}});
+   if(Q.fuel)p.top+=' AKARYAKIT';p.flags.unshift(df.length?'Karekod ile OCR farklı ('+df.join(', ')+'); karekod esas alındı':'VKN/tarih/fiş no karekoddan alındı (karekod biçimi az sayıda fişle doğrulandı; kontrol et)')}
+   else p.flags.unshift('Karekod bulundu ama biçimi tanınmadı; ham veri formun altında')}
+  if(conf<65)p.flags.unshift('Okuma güveni düşük (%'+Math.round(conf)+'); tüm alanları kontrol et');
+  openSheet(p,-1)}
  catch(e){alert('Okuma başarısız: '+(e&&e.message||e)+'\nİnternet bağlantısını ve sayfayı yenilemeyi dene.')}
  finally{if(c){c.width=0;c.height=0}busy=false;$('#shot').disabled=false;$('#prog').textContent=''}}
-$('#shot').onclick=()=>{if(v.videoWidth)scan(v);else alert('Kamera açık değil. "Fotoğraf çek" düğmesini kullan.')};
+$('#shot').onclick=()=>{if(v.videoWidth)scan(v,crop());else alert('Kamera açık değil. "Fotoğraf çek" düğmesini kullan.')};
 $('#fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await createImageBitmap(f);await scan(b);b.close&&b.close()}catch(x){alert('Görüntü açılamadı')}};
 /* form */
 const F=['firma','tarih','fisNo','vkn','toplam','kdv','matrah'];
@@ -115,13 +124,13 @@ function openSheet(p,i){editIdx=i;const o=rules();const ks=$('#f_kod');ks.textCo
  $('#ksrc').textContent=src;ks.value=kod||'';if(kod&&ks.value!==kod){ks.append(new Option(kod,kod));ks.value=kod}
  F.forEach(k=>$('#f_'+k).value=(k==='toplam'||k==='kdv'||k==='matrah')?(p[k]?String(p[k]).replace('.',','):''):(p[k]||''));
  $('#f_oran').value=p.kdvOran||'';const fl=(p.flags||[]).slice();$('#fl').innerHTML='';fl.forEach(t=>{const d=document.createElement('div');d.textContent='⚠ '+t;$('#fl').append(d)});
- mark();$('#sheet').style.display='block';$('#sheet .in').scrollTop=0}
+ curQR=p.qrRaw||p.qr||'';$('#qd').hidden=!curQR;$('#qv').value=curQR;mark();$('#sheet').style.display='block';$('#sheet .in').scrollTop=0}
 function mark(){const bad={firma:!$('#f_firma').value,tarih:!/^\d{2}\.\d{2}\.\d{4}$/.test($('#f_tarih').value),fisNo:!$('#f_fisNo').value,vkn:!/^\d{10}$/.test($('#f_vkn').value),toplam:!pn($('#f_toplam').value),kdv:false,matrah:false};F.forEach(k=>$('#f_'+k).classList.toggle('bad',bad[k]));$('#f_oran').classList.toggle('bad',!$('#f_oran').value);$('#f_kod').classList.toggle('bad',!$('#f_kod').value)}
 const setN=(id,n)=>$('#'+id).value=String(r2(n)).replace('.',',');
 function recalc(from){const t=pn($('#f_toplam').value),o=$('#f_oran').value;if(from!=='kdv'&&o!==''&&o!=='Karışık'&&t)setN('f_kdv',t*(+o)/(100+(+o)));setN('f_matrah',t-pn($('#f_kdv').value));mark()}
 $('#f_toplam').oninput=()=>recalc('t');$('#f_oran').onchange=()=>recalc('o');$('#f_kdv').oninput=()=>recalc('kdv');['firma','tarih','fisNo','vkn'].forEach(k=>$('#f_'+k).oninput=mark);$('#f_kod').onchange=mark;
 $('#fc').onclick=()=>$('#sheet').style.display='none';
-$('#fs').onclick=()=>{const x={firma:$('#f_firma').value.trim(),tarih:$('#f_tarih').value.trim(),fisNo:$('#f_fisNo').value.trim(),vkn:$('#f_vkn').value.trim(),toplam:r2(pn($('#f_toplam').value)),kdvOran:$('#f_oran').value,kdv:r2(pn($('#f_kdv').value)),matrah:r2(pn($('#f_matrah').value)),kod:$('#f_kod').value};
+$('#fs').onclick=()=>{const x={firma:$('#f_firma').value.trim(),tarih:$('#f_tarih').value.trim(),fisNo:$('#f_fisNo').value.trim(),vkn:$('#f_vkn').value.trim(),toplam:r2(pn($('#f_toplam').value)),kdvOran:$('#f_oran').value,kdv:r2(pn($('#f_kdv').value)),matrah:r2(pn($('#f_matrah').value)),kod:$('#f_kod').value,qr:curQR};
  if(!x.toplam){alert('Toplam tutar girilmeli');return}
  const bad=[];if(!/^\d{2}\.\d{2}\.\d{4}$/.test(x.tarih))bad.push('tarih');if(!x.kod)bad.push('gider kodu');if(!x.kdvOran)bad.push('KDV oranı');
  if(bad.length&&!confirm('Eksik: '+bad.join(', ')+'. Yine de kaydedilsin mi?'))return;
